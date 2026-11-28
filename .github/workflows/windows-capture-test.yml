@@ -168,9 +168,6 @@ jobs:
             function marker(code) {
               return saveCanvas(code, 1);
             }
-            function fileName(path) {
-              return path.slice(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1);
-            }
             function reportMessage(text, index) {
               // A character as a number from 0 to 94; anything else reads as '!'.
               function code(position) {
@@ -218,13 +215,15 @@ jobs:
             }
             waitFor(function () { return window.__TAURI_INTERNALS__; }, 30000)
               .then(function () { return sleep(3000); })
-            // The editor the region capture opens in. It only counts once it shows
-            // that capture: the full-screen capture's editor is still open when
-            // the region capture arrives, and the button is disabled until the
-            // image has loaded.
-            var regionEditor = function (region) {
+            // The editor the region capture opens in. It only counts once it
+            // shows that capture: the full-screen capture's editor is still
+            // open when the region capture arrives, and the button is disabled
+            // until the image has loaded. The editor header shows the image's
+            // pixel size, which tells the two apart (320x240 vs 1024x768) —
+            // the capture command itself returns nothing.
+            var regionEditor = function () {
               var b = document.querySelector(COPY_DELETE);
-              return b && !b.disabled && document.body.innerText.indexOf(fileName(region.path)) >= 0;
+              return b && !b.disabled && document.body.innerText.indexOf('320 x 240') >= 0;
             };
             waitFor(function () { return window.__TAURI_INTERNALS__; }, 30000)
               .then(function () { return sleep(3000); })
@@ -240,7 +239,7 @@ jobs:
               // The region capture opens in the editor: copy and delete it there.
               // 101 = button clicked, 102 = editor closed afterwards, 103 = it did not
               // close, or the editor never showed this capture with an enabled button.
-              .then(function (region) { return waitFor(function () { return regionEditor(region); }, 15000); })
+              .then(function () { return waitFor(regionEditor, 15000); })
               .then(function (shown) {
                 if (!shown) { messages.push('editor never showed the region capture as loaded'); mark(103); return null; }
                 document.querySelector(COPY_DELETE).click();
