@@ -12,7 +12,8 @@ rebuilt in Rust with Tauri 2 for **Windows** and **macOS**.
   steps, highlight, crop, undo/redo)
 - Capture library with thumbnails, clipboard copy, copy-and-delete,
   reveal-in-folder, delete-all and auto-delete after a configurable period
-- Global hotkeys plus a system tray menu; the main window hides to tray on close
+- Configurable global hotkeys (Settings) plus a system tray menu; the main
+  window hides to tray on close
 
 ## Screenshots
 
@@ -46,6 +47,10 @@ takes one extra step the first time:
    it opens the right pane for you and refreshes once granted).
 3. Scrolling capture additionally needs **Accessibility**.
 
+Because the ad-hoc signature changes with every build, macOS asks for these
+permissions again after each update — the app shows its banner to guide you
+through it.
+
 If macOS ever claims the app is *"damaged"*, strip the download quarantine
 flag once: `xattr -rd com.apple.quarantine /Applications/SnapPress.app`.
 
@@ -60,11 +65,14 @@ snappress/
     components/               Recorder bar, scroll progress card, settings dialog
     RegionOverlay.tsx         Region selection overlay (separate window)
   src-tauri/
-    src/capture/              scap-backed display grab + scrolling stitcher
+    src/capture/              Display grab (scap; GDI fallback on Windows) + scrolling stitcher
     src/encode/               ffmpeg pipe recorder (MP4) + GIF converter
+    src/hotkeys.rs            Global shortcuts from settings (register, fallback, dispatch)
     src/input/                enigo cursor move + wheel scroll injection
-    src/commands/             Tauri command handlers
+    src/commands/             Tauri command handlers (capture, library, diagnostics)
     src/state.rs              App state: settings, library index, job handles
+    src/settings.rs           settings.json model + per-platform defaults
+    vendor/scap/              Vendored scap 0.0.8, patched (see vendor/scap/VENDORED.md)
     capabilities/             Tauri 2 permission set
   scripts/gen_icons.py        Regenerates the icon set from app-icon.png
 ```
@@ -95,10 +103,12 @@ The UI can also be built standalone (`npm run ui:build`) for typechecking and
 Vite output; the Tauri CLI wires it into the desktop app.
 
 To check capture on Windows without a Windows machine, run the **Windows
-capture test** workflow from the Actions tab: it runs the capture unit tests
-on a Windows desktop and drives the real app through a region overlay and two
-captures. For a quick compile check of the Windows target on macOS, install
-LLVM (`brew install llvm`) and run
+capture test** workflow from the Actions tab. It runs the capture unit tests
+on a Windows desktop and drives the real app through a region overlay, two
+captures, both Copy-and-delete buttons and a large image through the editor's
+copy and save paths, then checks the log, the library and the clipboard. For
+a quick compile check of the Windows target on macOS, install LLVM
+(`brew install llvm`) and run
 `RC=$(brew --prefix llvm)/bin/llvm-rc cargo check --target x86_64-pc-windows-msvc`
 in `src-tauri`.
 
@@ -118,6 +128,10 @@ the capture field):
 If a shortcut cannot be registered (for example the OS or another app owns
 the combination), the app falls back to the default for that action and says
 so when settings are saved.
+
+A shortcut that is set but never fires usually means something else owns it
+(Windows laptops often need `Fn` for `PrintScreen`). The **Copy diagnostics**
+button lists the shortcuts that are actually registered.
 
 ## How the pieces work
 
@@ -173,6 +187,9 @@ Stored in the app data directory as `settings.json` (library index:
 - Auto-delete library items: Never / 1 / 7 / 30 / 90 / 365 days. Pruning runs
   at startup and whenever the library loads, deleting the capture files along
   with the index entries.
+- Keyboard shortcuts for the four global actions (see above). Click a field
+  and press the combination; letters and digits require a modifier so normal
+  typing is never hijacked.
 
 ## Known limitations (v1)
 
