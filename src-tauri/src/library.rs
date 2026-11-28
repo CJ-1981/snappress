@@ -91,7 +91,9 @@ pub fn register_file(
     Ok(item)
 }
 
-pub fn save_image_to_library(
+/// Save an image into the captures directory and register it, without
+/// emitting events.
+pub fn save_image_file(
     app: &AppHandle,
     img: &RgbaImage,
     origin: &str,
@@ -101,7 +103,15 @@ pub fn save_image_to_library(
     let path = dir.join(format!("{}-{}.png", timestamp_slug(), short_uuid()));
     img.save(&path).map_err(|e| format!("failed to save image: {e}"))?;
     let (w, h) = (img.width(), img.height());
-    let item = register_file(app, &path, "image", w, h, None, Some(origin))?;
+    register_file(app, &path, "image", w, h, None, Some(origin))
+}
+
+pub fn save_image_to_library(
+    app: &AppHandle,
+    img: &RgbaImage,
+    origin: &str,
+) -> Result<CaptureItem, String> {
+    let item = save_image_file(app, img, origin)?;
     if origin == "capture" || origin == "scroll" {
         app.emit("capture:saved", &item).ok();
     }

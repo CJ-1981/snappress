@@ -95,7 +95,7 @@ pub fn run_capture<T>(
         .settings
         .lock()
         .unwrap()
-        .capture_to_clipboard();
+        .window_stays_hidden();
     let _flight = CaptureFlight::begin(app, restore_window);
     let result = grab();
     if let Err(e) = &result {

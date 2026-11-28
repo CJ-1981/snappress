@@ -198,6 +198,9 @@ function SettingsDialogInner({ settings, onClose, onSaved }: Omit<Props, 'open'>
               <option value="clipboard">
                 Copy to the clipboard (app stays hidden, not kept)
               </option>
+              <option value="clipboardKeep">
+                Copy to the clipboard and keep it (app stays hidden)
+              </option>
             </select>
           </Field>
           <Field label="Auto-delete library items">

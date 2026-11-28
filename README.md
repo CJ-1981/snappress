@@ -189,10 +189,12 @@ Stored in the app data directory as `settings.json` (library index:
   at startup and whenever the library loads, deleting the capture files along
   with the index entries.
 - After capture: **Open the editor** (default; the capture is saved to the
-  library and opened) or **Copy to the clipboard** — the image lands on the
-  clipboard, nothing is kept, and the app stays hidden so capturing never
-  interrupts what you are doing. Scrolling captures and recordings are
-  unaffected.
+  library and opened), **Copy to the clipboard** (nothing is kept), or
+  **Copy to the clipboard and keep it** — the image lands on the clipboard
+  and a copy stays in the library, editable any time from Library → Edit.
+  Both clipboard modes leave the app hidden so capturing never interrupts
+  what you are doing; pairing "keep it" with auto-delete bounds the clutter.
+  Scrolling captures and recordings are unaffected.
 - Keyboard shortcuts for the four global actions (see above). Click a field
   and press the combination; letters and digits require a modifier so normal
   typing is never hijacked.

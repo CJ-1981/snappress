@@ -13,8 +13,9 @@ pub struct Settings {
     pub max_scroll_height: u32,
     /// Automatically remove library entries older than this many days (0 = off).
     pub auto_delete_days: u32,
-    /// What happens to a finished image capture: "editor" (save and open it)
-    /// or "clipboard" (put it on the clipboard, keep nothing, stay hidden).
+    /// What happens to a finished image capture: "editor" (save and open it),
+    /// "clipboard" (put it on the clipboard, keep nothing) or "clipboardKeep"
+    /// (clipboard and a library copy) — the last two stay hidden.
     pub after_capture: String,
     /// Global shortcuts, as accepted by the shortcut plugin's parser
     /// ("Cmd+Shift+6", "Ctrl+Alt+S", "PrintScreen", "F9", ...). Empty disables.
@@ -76,9 +77,10 @@ impl Default for Settings {
 }
 
 impl Settings {
-    /// True when finished captures should go straight to the clipboard.
-    pub fn capture_to_clipboard(&self) -> bool {
-        self.after_capture == "clipboard"
+    /// True when a capture should not bring the app window up: both
+    /// clipboard modes (the editor mode opens it on purpose).
+    pub fn window_stays_hidden(&self) -> bool {
+        self.after_capture == "clipboard" || self.after_capture == "clipboardKeep"
     }
 
     pub fn load(path: &Path) -> Self {
@@ -102,7 +104,7 @@ impl Settings {
         self.scroll_step_ticks = self.scroll_step_ticks.clamp(1, 15);
         self.max_scroll_height = self.max_scroll_height.clamp(1_000, 100_000);
         self.auto_delete_days = self.auto_delete_days.min(365);
-        if self.after_capture != "clipboard" {
+        if !matches!(self.after_capture.as_str(), "clipboard" | "clipboardKeep") {
             self.after_capture = "editor".to_string();
         }
         self.hotkey_image = self.hotkey_image.trim().to_string();
@@ -125,7 +127,11 @@ mod tests {
         s.sanitize();
         assert_eq!(s.after_capture, "clipboard");
 
-        for junk in ["nonsense", "", "Editor", "librar"] {
+        s.after_capture = "clipboardKeep".into();
+        s.sanitize();
+        assert_eq!(s.after_capture, "clipboardKeep");
+
+        for junk in ["nonsense", "", "Editor", "librar", "clipboardkeep"] {
             s.after_capture = junk.into();
             s.sanitize();
             assert_eq!(s.after_capture, "editor", "{junk} must fall back to editor");
@@ -136,6 +142,22 @@ mod tests {
     fn old_settings_files_without_the_field_default_to_editor() {
         let parsed: Settings = serde_json::from_str("{}").expect("parse empty json");
         assert_eq!(parsed.after_capture, "editor");
-        assert!(!parsed.capture_to_clipboard());
+        assert!(!parsed.window_stays_hidden());
+    }
+}
+
+#[cfg(test)]
+mod window_tests {
+    use super::Settings;
+
+    #[test]
+    fn only_editor_mode_brings_the_window_up() {
+        let mut s = Settings::default();
+        assert!(!s.window_stays_hidden(), "editor mode shows the window");
+
+        s.after_capture = "clipboard".into();
+        assert!(s.window_stays_hidden());
+        s.after_capture = "clipboardKeep".into();
+        assert!(s.window_stays_hidden());
     }
 }

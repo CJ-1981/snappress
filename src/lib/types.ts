@@ -34,9 +34,11 @@ export interface AppSettings {
   maxScrollHeight: number;
   /** Days after which library items are removed (0 = never). */
   autoDeleteDays: number;
-  /** What happens to a finished image capture. "clipboard" keeps nothing
-      and leaves the app hidden; "editor" saves it and opens the editor. */
-  afterCapture: 'editor' | 'clipboard';
+  /** What happens to a finished image capture: "editor" saves it and opens
+      the editor; "clipboard" copies it and keeps nothing; "clipboardKeep"
+      copies it and keeps a library copy. Both clipboard modes leave the app
+      hidden. */
+  afterCapture: 'editor' | 'clipboard' | 'clipboardKeep';
   /** Global shortcuts in the shortcut plugin's format; empty = disabled. */
   hotkeyImage: string;
   hotkeyScroll: string;

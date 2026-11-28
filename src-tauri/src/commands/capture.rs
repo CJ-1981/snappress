@@ -8,25 +8,45 @@ use tauri::{AppHandle, Emitter, Manager};
 use crate::capture;
 use crate::capture::stitch::{self, ScrollConfig, ScrollRegion};
 use crate::commands::{overlay, system};
-use crate::library::{self, CaptureItem};
+use crate::library;
 use crate::state::{AppState, ScrollHandle};
 
 /// What to do with a finished image capture, per the `after_capture` setting:
-/// save it to the library and open the editor (the window comes up), or put
-/// it on the clipboard and keep nothing (the app stays hidden). `None` means
-/// the clipboard path took the image.
-fn finish_capture(
-    app: &AppHandle,
-    img: image::RgbaImage,
-) -> Result<Option<CaptureItem>, String> {
-    if app.state::<AppState>().settings.lock().unwrap().capture_to_clipboard() {
-        let copied = system::copy_image(image::DynamicImage::ImageRgba8(img));
-        if let Err(e) = &copied {
-            log::error!("capture-to-clipboard failed: {e}");
+/// "editor" saves it to the library and emits `capture:saved` (the window
+/// comes up with the editor); "clipboard" copies it and keeps nothing;
+/// "clipboardKeep" copies it and also keeps a library copy. Both clipboard
+/// modes stay hidden — nothing is emitted that would open a window.
+fn finish_capture(app: &AppHandle, img: image::RgbaImage) -> Result<(), String> {
+    let mode = app
+        .state::<AppState>()
+        .settings
+        .lock()
+        .unwrap()
+        .after_capture
+        .clone();
+    match mode.as_str() {
+        "clipboard" | "clipboardKeep" => {
+            let copied = system::copy_image(image::DynamicImage::ImageRgba8(img.clone()));
+            if let Err(e) = &copied {
+                log::error!("capture-to-clipboard failed: {e}");
+                return Err(e.clone());
+            }
+            if mode == "clipboardKeep" {
+                match library::save_image_file(app, &img, "capture") {
+                    Ok(item) => log::info!(
+                        "capture copied to the clipboard and kept ({})",
+                        item.path.rsplit('/').next().unwrap_or(&item.path)
+                    ),
+                    // The clipboard already has the image; a failed keep is
+                    // logged, not fatal.
+                    Err(e) => log::warn!("capture copied to the clipboard but not kept: {e}"),
+                }
+            } else {
+                log::info!("capture copied to the clipboard (not kept)");
+            }
+            Ok(())
         }
-        copied.map(|_| None)
-    } else {
-        library::save_image_to_library(app, &img, "capture").map(Some)
+        _ => library::save_image_to_library(app, &img, "capture").map(|_| ()),
     }
 }
 
@@ -38,7 +58,7 @@ pub async fn capture_region(
     y: i32,
     width: u32,
     height: u32,
-) -> Result<Option<CaptureItem>, String> {
+) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
         overlay::run_capture(&app, || {
             // The overlay has to be gone before the grab so it is not in the shot.
@@ -58,7 +78,7 @@ pub async fn capture_region(
 pub async fn capture_full_screen(
     app: AppHandle,
     display_id: Option<u32>,
-) -> Result<Option<CaptureItem>, String> {
+) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
         overlay::run_capture(&app, || {
             overlay::hide_main(&app);

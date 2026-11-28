@@ -29,13 +29,20 @@ fn describe_environment(app: &AppHandle) -> String {
         "screen recording permission: {}",
         capture::has_screen_permission()
     );
+    let after = app
+        .state::<crate::state::AppState>()
+        .settings
+        .lock()
+        .unwrap()
+        .after_capture
+        .clone();
     let _ = writeln!(
         out,
         "after capture: {}",
-        if app.state::<crate::state::AppState>().settings.lock().unwrap().capture_to_clipboard() {
-            "copy to the clipboard"
-        } else {
-            "open the editor"
+        match after.as_str() {
+            "clipboard" => "copy to the clipboard (not kept)",
+            "clipboardKeep" => "copy to the clipboard (kept in the library)",
+            _ => "open the editor",
         }
     );
 
