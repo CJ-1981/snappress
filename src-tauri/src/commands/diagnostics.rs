@@ -29,6 +29,15 @@ fn describe_environment(app: &AppHandle) -> String {
         "screen recording permission: {}",
         capture::has_screen_permission()
     );
+    let _ = writeln!(
+        out,
+        "after capture: {}",
+        if app.state::<crate::state::AppState>().settings.lock().unwrap().capture_to_clipboard() {
+            "copy to the clipboard"
+        } else {
+            "open the editor"
+        }
+    );
 
     let map = DisplayMap::build(app, capture::display_targets());
     let _ = writeln!(

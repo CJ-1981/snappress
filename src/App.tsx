@@ -1,3 +1,4 @@
+import { getVersion } from '@tauri-apps/api/app';
 import { convertFileSrc } from '@tauri-apps/api/core';
 import { Aperture, Images, Scan, Settings } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -37,6 +38,7 @@ export default function App() {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [captureError, setCaptureError] = useState<string | null>(null);
   const [screenGranted, setScreenGranted] = useState<boolean | null>(null);
+  const [version, setVersion] = useState<string | null>(null);
   const pollPermission = useRef<ReturnType<typeof window.setInterval> | null>(null);
   // The tab showing before the editor opened; "Copy and delete" returns to it.
   const currentView = useRef<View>('capture');
@@ -87,6 +89,13 @@ export default function App() {
   useEffect(() => {
     currentView.current = view;
   }, [view]);
+
+  // The running build's version, shown in the header.
+  useEffect(() => {
+    getVersion()
+      .then((v) => v && setVersion(v))
+      .catch(() => {});
+  }, []);
 
   const openEditor = useCallback((item: CaptureItem) => {
     if (item.kind !== 'image') return;
@@ -183,7 +192,9 @@ export default function App() {
           </div>
           <div>
             <div className="text-sm font-semibold tracking-wide">SnapPress</div>
-            <div className="text-[11px] text-zinc-500">Rust capture studio</div>
+            <div className="text-[11px] text-zinc-500">
+              {version ? `v${version}` : 'Rust capture studio'}
+            </div>
           </div>
         </div>
         <nav className="flex items-center gap-1" aria-label="Main navigation">

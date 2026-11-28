@@ -23,7 +23,7 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     let menu = Menu::with_items(app, &[&open, &capture, &scroll, &record, &quit])?;
 
     let mut tray = TrayIconBuilder::with_id("snappress-tray")
-        .tooltip("SnapPress")
+        .tooltip(format!("SnapPress v{}", env!("CARGO_PKG_VERSION")))
         .menu(&menu)
         .show_menu_on_left_click(true);
     if let Some(icon) = app.default_window_icon() {
