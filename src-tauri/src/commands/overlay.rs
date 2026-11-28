@@ -145,8 +145,18 @@ impl Drop for CaptureFlight<'_> {
             .store(false, Ordering::SeqCst);
         if self.restore_window {
             show_main(self.app);
+        } else {
+            let visible = app_window_visible(self.app);
+            log::info!("main window visible after clipboard capture: {visible}");
         }
     }
+}
+
+/// Whether the main window is currently shown.
+pub fn app_window_visible(app: &AppHandle) -> bool {
+    app.get_webview_window("main")
+        .map(|w| w.is_visible().unwrap_or(false))
+        .unwrap_or(false)
 }
 
 /// Hide the main window and cover the target monitor with the capture overlay.
