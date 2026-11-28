@@ -5,7 +5,8 @@
 A Screenpresso-style screen capture, scrolling capture and recording studio,
 rebuilt in Rust with Tauri 2 for **Windows** and **macOS**.
 
-- Region and fullscreen capture through a transparent, always-on-top overlay
+- Region and fullscreen capture through a transparent, always-on-top overlay —
+  opening the editor or going straight to the clipboard, per a setting
 - Scrolling capture that auto-scrolls a page and smart-stitches it into one tall image
 - Screen recording to MP4 (H.264) with GIF export from the library
 - Built-in annotation editor (arrows, shapes, pen, text, blur/pixelate, numbered
@@ -187,6 +188,11 @@ Stored in the app data directory as `settings.json` (library index:
 - Auto-delete library items: Never / 1 / 7 / 30 / 90 / 365 days. Pruning runs
   at startup and whenever the library loads, deleting the capture files along
   with the index entries.
+- After capture: **Open the editor** (default; the capture is saved to the
+  library and opened) or **Copy to the clipboard** — the image lands on the
+  clipboard, nothing is kept, and the app stays hidden so capturing never
+  interrupts what you are doing. Scrolling captures and recordings are
+  unaffected.
 - Keyboard shortcuts for the four global actions (see above). Click a field
   and press the combination; letters and digits require a modifier so normal
   typing is never hijacked.
