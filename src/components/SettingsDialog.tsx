@@ -188,6 +188,18 @@ function SettingsDialogInner({ settings, onClose, onSaved }: Omit<Props, 'open'>
               ))}
             </select>
           </Field>
+          <Field label="After capture">
+            <select
+              value={draft.afterCapture}
+              onChange={(e) => set('afterCapture', e.target.value as AppSettings['afterCapture'])}
+              className={selectCls}
+            >
+              <option value="editor">Open the editor (saved to the library)</option>
+              <option value="clipboard">
+                Copy to the clipboard (app stays hidden, not kept)
+              </option>
+            </select>
+          </Field>
           <Field label="Auto-delete library items">
             <select
               value={draft.autoDeleteDays}

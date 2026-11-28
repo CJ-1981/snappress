@@ -16,10 +16,11 @@ export const api = {
     invoke<void>('start_region_capture', { mode, displayId: displayId ?? null }),
   cancelCapture: () => invoke<void>('cancel_capture'),
   overlayReady: () => invoke<PendingOverlay>('overlay_ready'),
+  // Null when the "copy to clipboard" after-capture mode took the image.
   captureFullScreen: (displayId?: number | null) =>
-    invoke<CaptureItem>('capture_full_screen', { displayId: displayId ?? null }),
+    invoke<CaptureItem | null>('capture_full_screen', { displayId: displayId ?? null }),
   captureRegion: (displayId: number | null, rect: Rect) =>
-    invoke<CaptureItem>('capture_region', {
+    invoke<CaptureItem | null>('capture_region', {
       displayId,
       x: rect.x,
       y: rect.y,

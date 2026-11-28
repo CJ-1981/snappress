@@ -185,7 +185,7 @@ fn decode_data_url(data: &str) -> Result<image::DynamicImage, String> {
 }
 
 /// Put an image on the clipboard.
-fn copy_image(img: image::DynamicImage) -> Result<(), String> {
+pub(crate) fn copy_image(img: image::DynamicImage) -> Result<(), String> {
     let copied = try_copy_image(img);
     if let Err(e) = &copied {
         log::error!("could not copy to the clipboard: {e}");

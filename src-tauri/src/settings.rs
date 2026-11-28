@@ -13,6 +13,9 @@ pub struct Settings {
     pub max_scroll_height: u32,
     /// Automatically remove library entries older than this many days (0 = off).
     pub auto_delete_days: u32,
+    /// What happens to a finished image capture: "editor" (save and open it)
+    /// or "clipboard" (put it on the clipboard, keep nothing, stay hidden).
+    pub after_capture: String,
     /// Global shortcuts, as accepted by the shortcut plugin's parser
     /// ("Cmd+Shift+6", "Ctrl+Alt+S", "PrintScreen", "F9", ...). Empty disables.
     pub hotkey_image: String,
@@ -62,6 +65,7 @@ impl Default for Settings {
             scroll_step_ticks: 5,
             max_scroll_height: 20_000,
             auto_delete_days: 0,
+            after_capture: "editor".to_string(),
             hotkey_image: hotkey("image"),
             hotkey_scroll: hotkey("scroll"),
             hotkey_record: hotkey("record"),
@@ -72,6 +76,11 @@ impl Default for Settings {
 }
 
 impl Settings {
+    /// True when finished captures should go straight to the clipboard.
+    pub fn capture_to_clipboard(&self) -> bool {
+        self.after_capture == "clipboard"
+    }
+
     pub fn load(path: &Path) -> Self {
         std::fs::read_to_string(path)
             .ok()
@@ -93,9 +102,40 @@ impl Settings {
         self.scroll_step_ticks = self.scroll_step_ticks.clamp(1, 15);
         self.max_scroll_height = self.max_scroll_height.clamp(1_000, 100_000);
         self.auto_delete_days = self.auto_delete_days.min(365);
+        if self.after_capture != "clipboard" {
+            self.after_capture = "editor".to_string();
+        }
         self.hotkey_image = self.hotkey_image.trim().to_string();
         self.hotkey_scroll = self.hotkey_scroll.trim().to_string();
         self.hotkey_record = self.hotkey_record.trim().to_string();
         self.hotkey_stop = self.hotkey_stop.trim().to_string();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Settings;
+
+    #[test]
+    fn after_capture_only_accepts_clipboard_or_editor() {
+        let mut s = Settings::default();
+        assert_eq!(s.after_capture, "editor");
+
+        s.after_capture = "clipboard".into();
+        s.sanitize();
+        assert_eq!(s.after_capture, "clipboard");
+
+        for junk in ["nonsense", "", "Editor", "librar"] {
+            s.after_capture = junk.into();
+            s.sanitize();
+            assert_eq!(s.after_capture, "editor", "{junk} must fall back to editor");
+        }
+    }
+
+    #[test]
+    fn old_settings_files_without_the_field_default_to_editor() {
+        let parsed: Settings = serde_json::from_str("{}").expect("parse empty json");
+        assert_eq!(parsed.after_capture, "editor");
+        assert!(!parsed.capture_to_clipboard());
     }
 }

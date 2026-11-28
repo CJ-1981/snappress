@@ -269,6 +269,16 @@ jobs:
               // ... and through its save path: 140 = done, 141 = rejected.
               .then(function () { return invoke('save_edited', { data: noiseDataUrl(1920, 1080), format: 'png' }); })
               .then(function () { return mark(140); }, function () { return mark(141); })
+              // Capture-to-clipboard mode: the fullscreen grab must land on the
+              // clipboard without saving anything or showing the window.
+              // 150 = the capture command succeeded, 151 = it failed.
+              .then(function () { return invoke('get_settings'); })
+              .then(function (s) { return invoke('set_settings', { settings: Object.assign({}, s, { afterCapture: 'clipboard' }) }); })
+              .then(function () { return invoke('capture_full_screen', { displayId: null }); })
+              .then(function () { return mark(150); }, function () { return mark(151); })
+              .then(function (s) { return null; }, function () { return null; })
+              .then(function () { return invoke('get_settings'); })
+              .then(function (s) { return invoke('set_settings', { settings: Object.assign({}, s, { afterCapture: 'editor' }) }); })
               .then(function () { return sleep(1000); })
               .then(report);
           })();
@@ -325,16 +335,19 @@ jobs:
           $clipInfo = ""
           if ($readerProcess.HasExited) { $clipInfo = ([string]$readerOutput.Result).Trim() }
           "clipboard image while the app runs: '$clipInfo'"
-          if ($clipInfo -ne "1920x1080") {
-            $failures += "the clipboard does not hold the copied 1920x1080 image (it read '$clipInfo')"
+          # The last clipboard write is the clipboard-mode fullscreen capture.
+          if ($clipInfo -ne "1024x768") {
+            $failures += "the clipboard does not hold the 1024x768 clipboard-mode capture (it read '$clipInfo')"
           }
 
           $app = Get-Process snappress -ErrorAction SilentlyContinue
           if (-not $app) {
             $failures += "the app is no longer running"
           } else {
-            "main window visible afterwards: $($app.MainWindowHandle -ne 0)"
-            if ($app.MainWindowHandle -eq 0) { $failures += "the main window is hidden" }
+            # The last capture ran in clipboard mode: the window must be
+            # hidden afterwards — that mode never brings the app up.
+            "main window handle afterwards: $($app.MainWindowHandle) (0 = hidden, as clipboard mode requires)"
+            if ($app.MainWindowHandle -ne 0) { $failures += "the clipboard-mode capture left the main window visible" }
             Stop-Process -Name snappress -Force
           }
 
@@ -363,7 +376,8 @@ jobs:
             $size
           })
           "capture-sized files in the captures folder: $(($sizes | Where-Object { $_ -in "320x240", "1024x768", "1920x1080" }) -join ', ')"
-          # Copying and deleting a capture must remove its file as well.
+          # Copying and deleting a capture must remove its file, and the
+          # clipboard-mode capture must never have written one.
           $left = $sizes | Where-Object { $_ -eq "320x240" -or $_ -eq "1024x768" }
           if ($left) { $failures += "a copied capture is still on disk: $($left -join ', ')" }
 
@@ -378,10 +392,10 @@ jobs:
           # What the probe reported, as the sizes of the images it saved.
           $markers = @($items | Where-Object { $_.height -eq 1 } | ForEach-Object { [int]$_.width } | Sort-Object -Unique)
           "probe markers: $($markers -join ', ')"
-          foreach ($expected in 101, 102, 111, 120, 130, 140) {
+          foreach ($expected in 101, 102, 111, 120, 130, 140, 150) {
             if ($markers -notcontains $expected) { $failures += "probe marker $expected is missing" }
           }
-          foreach ($bad in 103, 121, 131, 141) {
+          foreach ($bad in 103, 121, 131, 141, 151) {
             if ($markers -contains $bad) { $failures += "probe marker ${bad}: that step did not succeed" }
           }
           # Text the probe reported: two characters per image, 2 to 99 pixels tall.

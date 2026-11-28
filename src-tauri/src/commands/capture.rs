@@ -7,9 +7,28 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use crate::capture;
 use crate::capture::stitch::{self, ScrollConfig, ScrollRegion};
-use crate::commands::overlay;
+use crate::commands::{overlay, system};
 use crate::library::{self, CaptureItem};
 use crate::state::{AppState, ScrollHandle};
+
+/// What to do with a finished image capture, per the `after_capture` setting:
+/// save it to the library and open the editor (the window comes up), or put
+/// it on the clipboard and keep nothing (the app stays hidden). `None` means
+/// the clipboard path took the image.
+fn finish_capture(
+    app: &AppHandle,
+    img: image::RgbaImage,
+) -> Result<Option<CaptureItem>, String> {
+    if app.state::<AppState>().settings.lock().unwrap().capture_to_clipboard() {
+        let copied = system::copy_image(image::DynamicImage::ImageRgba8(img));
+        if let Err(e) = &copied {
+            log::error!("capture-to-clipboard failed: {e}");
+        }
+        copied.map(|_| None)
+    } else {
+        library::save_image_to_library(app, &img, "capture").map(Some)
+    }
+}
 
 #[tauri::command]
 pub async fn capture_region(
@@ -19,7 +38,7 @@ pub async fn capture_region(
     y: i32,
     width: u32,
     height: u32,
-) -> Result<CaptureItem, String> {
+) -> Result<Option<CaptureItem>, String> {
     tauri::async_runtime::spawn_blocking(move || {
         overlay::run_capture(&app, || {
             // The overlay has to be gone before the grab so it is not in the shot.
@@ -28,7 +47,7 @@ pub async fn capture_region(
             let sid = capture::resolve_scap_display_id(&app, display_id)?;
             let full = capture::grab_display(sid)?;
             let img = capture::crop_rgba(&full, x, y, width, height)?;
-            library::save_image_to_library(&app, &img, "capture")
+            finish_capture(&app, img)
         })
     })
     .await
@@ -39,14 +58,14 @@ pub async fn capture_region(
 pub async fn capture_full_screen(
     app: AppHandle,
     display_id: Option<u32>,
-) -> Result<CaptureItem, String> {
+) -> Result<Option<CaptureItem>, String> {
     tauri::async_runtime::spawn_blocking(move || {
         overlay::run_capture(&app, || {
             overlay::hide_main(&app);
             std::thread::sleep(Duration::from_millis(300));
             let sid = capture::resolve_scap_display_id(&app, display_id)?;
             let img = capture::grab_display(sid)?;
-            library::save_image_to_library(&app, &img, "capture")
+            finish_capture(&app, img)
         })
     })
     .await

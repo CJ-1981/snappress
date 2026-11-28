@@ -83,12 +83,20 @@ pub fn fail_capture(app: &AppHandle, message: &str) {
 }
 
 /// Run a grab with the main window hidden for it. A failure is reported to
-/// the user and the window is brought back however the grab ends.
+/// the user and the window is brought back however the grab ends — except in
+/// capture-to-clipboard mode, where the window was never meant to come up,
+/// so it stays hidden however the grab ends.
 pub fn run_capture<T>(
     app: &AppHandle,
     grab: impl FnOnce() -> Result<T, String>,
 ) -> Result<T, String> {
-    let _flight = CaptureFlight::begin(app);
+    let restore_window = !app
+        .state::<AppState>()
+        .settings
+        .lock()
+        .unwrap()
+        .capture_to_clipboard();
+    let _flight = CaptureFlight::begin(app, restore_window);
     let result = grab();
     if let Err(e) = &result {
         fail_capture(app, e);
@@ -99,10 +107,11 @@ pub fn run_capture<T>(
 /// A capture that hides the main window while it runs.
 struct CaptureFlight<'a> {
     app: &'a AppHandle,
+    restore_window: bool,
 }
 
 impl<'a> CaptureFlight<'a> {
-    fn begin(app: &'a AppHandle) -> Self {
+    fn begin(app: &'a AppHandle, restore_window: bool) -> Self {
         let st = app.state::<AppState>();
         st.capture_in_flight.store(true, Ordering::SeqCst);
         let generation = st.capture_generation.fetch_add(1, Ordering::SeqCst) + 1;
@@ -121,7 +130,10 @@ impl<'a> CaptureFlight<'a> {
                 );
             }
         });
-        Self { app }
+        Self {
+            app,
+            restore_window,
+        }
     }
 }
 
@@ -131,7 +143,9 @@ impl Drop for CaptureFlight<'_> {
             .state::<AppState>()
             .capture_in_flight
             .store(false, Ordering::SeqCst);
-        show_main(self.app);
+        if self.restore_window {
+            show_main(self.app);
+        }
     }
 }
 
