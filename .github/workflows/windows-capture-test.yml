@@ -345,14 +345,11 @@ jobs:
             $failures += "the app is no longer running"
           } else {
             # The last capture ran in clipboard mode: the window must be
-            # hidden afterwards — that mode never brings the app up.
-            # MainWindowHandle is nonzero even for a hidden window, so ask
-            # Windows whether the handle is actually visible.
-            Add-Type -Namespace SnapProbe -Name Win32 -MemberDefinition '[DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);'
-            $handle = $app.MainWindowHandle
-            $visible = [SnapProbe.Win32]::IsWindowVisible($handle)
-            "main window visible afterwards: $visible (clipboard mode requires hidden)"
-            if ($visible) { $failures += "the clipboard-mode capture left the main window visible" }
+            # hidden afterwards — that mode never brings the app up. The
+            # app itself states this in its log (queried from the Tauri
+            # window); Process.MainWindowHandle is unreliable here because
+            # it can name a helper window that always reports visible.
+            "main window handle: $($app.MainWindowHandle) (informational)"
             $stated = Get-Content $log -ErrorAction SilentlyContinue |
               Select-String -SimpleMatch "main window visible after clipboard capture: false"
             if (-not $stated) { $failures += "the app did not report its window as hidden after the clipboard capture" }
