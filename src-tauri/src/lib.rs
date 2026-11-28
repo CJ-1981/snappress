@@ -137,6 +137,7 @@ pub fn run() {
             commands::overlay::start_region_capture,
             commands::overlay::overlay_ready,
             commands::overlay::cancel_capture,
+            commands::overlay::hide_main_window,
             commands::capture::capture_full_screen,
             commands::capture::capture_region,
             commands::capture::start_scroll_capture,

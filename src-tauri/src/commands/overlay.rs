@@ -62,6 +62,13 @@ pub fn cancel_capture(app: AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// Hide the main window, back to the tray.
+#[tauri::command]
+pub fn hide_main_window(app: AppHandle) -> Result<(), String> {
+    hide_main(&app);
+    Ok(())
+}
+
 /// Open the overlay from the main thread (global shortcut, tray menu).
 pub fn spawn_overlay(app: &AppHandle, mode: &'static str) {
     let app = app.clone();

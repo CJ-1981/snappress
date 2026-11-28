@@ -176,7 +176,8 @@ PNG/JPEG export working. Exports are saved back into the library as new items.
 the clipboard and removes it from the library in one step, for captures that
 are only meant to be pasted somewhere. In the editor it copies straight from
 the canvas, so no edited copy is kept. The capture is deleted only once the
-image is on the clipboard.
+image is on the clipboard, and after the editor's Copy and delete the app
+hides back to the tray — the capture is done and pasted, nothing left to see.
 
 ## Settings
 

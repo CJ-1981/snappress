@@ -15,6 +15,7 @@ export const api = {
   startRegionCapture: (mode: CaptureMode, displayId?: number | null) =>
     invoke<void>('start_region_capture', { mode, displayId: displayId ?? null }),
   cancelCapture: () => invoke<void>('cancel_capture'),
+  hideMainWindow: () => invoke<void>('hide_main_window'),
   overlayReady: () => invoke<PendingOverlay>('overlay_ready'),
   captureFullScreen: (displayId?: number | null) =>
     invoke<void>('capture_full_screen', { displayId: displayId ?? null }),

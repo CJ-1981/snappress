@@ -254,8 +254,12 @@ export default function App() {
               // arrives a moment later, and until then the tab we return to
               // would ask for a file that no longer exists.
               setItems((current) => current.filter((x) => x.id !== editorItem.id));
+              setEditorItem(null);
               setView(viewBeforeEditor.current);
-              toast('Copied to clipboard and removed from the library');
+              // The capture is gone and the image is on the clipboard: the
+              // user is done here, so the app goes back to the tray. No
+              // toast — the window is already hidden when it would show.
+              api.hideMainWindow().catch(() => {});
             }}
           />
         )}
