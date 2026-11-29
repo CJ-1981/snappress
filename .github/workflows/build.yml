@@ -57,7 +57,7 @@ jobs:
       # macOS trusts it for code signing; without this, codesign reports
       # "failed to resolve signing identity".
       - name: Trust the signing certificate (macOS)
-        if: runner.os == 'Mac'
+        if: runner.os == 'macOS'
         env:
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
