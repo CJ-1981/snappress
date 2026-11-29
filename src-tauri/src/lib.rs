@@ -50,6 +50,10 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        // In-app updates: check a release manifest, download, verify against
+        // the bundled updater public key, install, relaunch.
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         // File + stdout logging for post-mortem debugging (log dir:
         // macOS ~/Library/Logs/app.snappress.desktop, Windows
         // %LOCALAPPDATA%/app.snappress.desktop/logs, Linux $XDG_DATA_HOME).

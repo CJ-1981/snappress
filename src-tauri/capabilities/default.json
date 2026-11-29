@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "Default capability for the main window and the capture overlay window. All feature commands are custom Rust commands, so only core permissions are needed.",
   "windows": ["main", "overlay"],
-  "permissions": ["core:default"]
+  "permissions": ["core:default", "updater:default", "process:allow-restart"]
 }

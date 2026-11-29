@@ -9,6 +9,7 @@ import CaptureView from './views/CaptureView';
 import EditorView from './views/EditorView';
 import LibraryView from './views/LibraryView';
 import { api, onEvent } from './lib/api';
+import { checkForUpdate, installUpdate, type UpdateInfo } from './lib/updater';
 import type { AppSettings, CaptureItem, DisplayInfo } from './lib/types';
 
 type View = 'capture' | 'library' | 'editor';
@@ -38,6 +39,8 @@ export default function App() {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [captureError, setCaptureError] = useState<string | null>(null);
   const [screenGranted, setScreenGranted] = useState<boolean | null>(null);
+  const [update, setUpdate] = useState<UpdateInfo | null>(null);
+  const [updating, setUpdating] = useState(false);
   const [version, setVersion] = useState<string | null>(null);
   const pollPermission = useRef<ReturnType<typeof window.setInterval> | null>(null);
   // The tab showing before the editor opened; "Copy and delete" returns to it.
@@ -96,6 +99,28 @@ export default function App() {
       .then((v) => v && setVersion(v))
       .catch(() => {});
   }, []);
+
+  // Look for a newer release once on startup; only informs, never installs
+  // on its own.
+  useEffect(() => {
+    checkForUpdate()
+      .then((info) => info && setUpdate(info))
+      .catch(() => {});
+  }, []);
+
+  const installLatest = useCallback(async () => {
+    if (!update || updating) return;
+    setUpdating(true);
+    try {
+      await installUpdate(update.update);
+      // installUpdate relaunches the app; this line is only reached if the
+      // relaunch failed, in which case tell the user to start it manually.
+      toast('Installed — start SnapPress to finish the update');
+    } catch (err) {
+      setUpdating(false);
+      toast(err instanceof Error ? err.message : String(err), 'err', 9000);
+    }
+  }, [update, updating, toast]);
 
   const openEditor = useCallback((item: CaptureItem) => {
     if (item.kind !== 'image') return;
@@ -211,6 +236,21 @@ export default function App() {
         </nav>
       </header>
 
+      {update && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-500/30 bg-emerald-500/10 px-4 py-2 text-sm text-emerald-300 sm:px-6">
+          <span>
+            SnapPress {update.version} is available
+            {update.notes ? ` — ${update.notes}` : ''}
+          </span>
+          <button
+            onClick={installLatest}
+            disabled={updating}
+            className="rounded-lg border border-emerald-500/50 px-2.5 py-1 transition hover:bg-emerald-500/20 disabled:opacity-50"
+          >
+            {updating ? 'Downloading and installing…' : 'Update and restart'}
+          </button>
+        </div>
+      )}
       {screenGranted === false && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/40 bg-amber-500/10 px-4 py-2 text-sm text-amber-300 sm:px-6">
           <span>Screen Recording permission is required to capture your screen.</span>
@@ -275,6 +315,7 @@ export default function App() {
           open={settingsOpen}
           settings={settings}
           onClose={() => setSettingsOpen(false)}
+          onAvailable={(info) => setUpdate(info)}
           onSaved={(saved) => {
             setSettings(saved.settings);
             toast('Settings saved');

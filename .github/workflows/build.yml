@@ -87,6 +87,10 @@ jobs:
           # must NOT be passed here, or the second keychain import replaces
           # the search list with an untrusted identity.
           APPLE_SIGNING_IDENTITY: SnapPress
+          # In-app updater artifacts (.app.tar.gz / setup.exe) are signed with
+          # this key; the matching public key ships inside the app.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           projectPath: .
           tauriScript: npx tauri
@@ -109,3 +113,57 @@ jobs:
             src-tauri/target/${{ matrix.target }}/release/bundle/nsis/**/*.exe
           if-no-files-found: warn
           retention-days: 14
+
+  # Publishes the in-app updater manifest once every platform bundle is on
+  # the release. The app polls latest.json on the release URL.
+  update-manifest:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/assets"
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/assets"
+
+      - name: Build latest.json
+        run: |
+          python3 - <<'PY'
+          import json, datetime, pathlib
+
+          assets_dir = pathlib.Path.environ.get("RUNNER_TEMP", ".") + "/assets"
+          assets_dir = pathlib.Path(assets_dir)
+          tag = pathlib.Path.environ.get("GITHUB_REF_NAME", "").lstrip("v")
+          sources = {
+              "darwin-aarch64": assets_dir / "SnapPress_aarch64.app.tar.gz",
+              "darwin-x86_64": assets_dir / "SnapPress_x64.app.tar.gz",
+              "windows-x86_64": assets_dir / f"SnapPress_{tag}_x64-setup.exe",
+          }
+          platforms = {}
+          for platform, artifact in sources.items():
+              signature = artifact.with_suffix(artifact.suffix + ".sig")
+              if artifact.exists() and signature.exists():
+                  platforms[platform] = {
+                      "signature": signature.read_text(),
+                      "url": f"https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/{artifact.name}",
+                  }
+              else:
+                  print(f"missing updater artifact for {platform}")
+          manifest = {
+              "version": "$TAG",
+              "notes": "See the release page for details.",
+              "pub_date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "platforms": platforms,
+          }
+          pathlib.Path("$RUNNER_TEMP/latest.json").write_text(json.dumps(manifest, indent=2))
+          print(json.dumps({k: {**v, "signature": v["signature"][:24] + "..."} for k, v in platforms.items()}, indent=2))
+          PY
+          cp "$RUNNER_TEMP/latest.json" latest.json
+
+      - name: Upload the manifest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "$GITHUB_REF_NAME" latest.json --repo "$GITHUB_REPOSITORY" --clobber
+

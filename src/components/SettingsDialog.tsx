@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { api } from '../lib/api';
+import { checkForUpdate, type UpdateInfo } from '../lib/updater';
 import type { AppSettings, SavedSettings } from '../lib/types';
 
 interface Props {
@@ -8,6 +9,8 @@ interface Props {
   settings: AppSettings;
   onClose: () => void;
   onSaved: (s: SavedSettings) => void;
+  /** An update check found a newer version; the app shows its banner. */
+  onAvailable: (info: UpdateInfo) => void;
 }
 
 const selectCls =
@@ -22,14 +25,22 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export default function SettingsDialog({ open, settings, onClose, onSaved }: Props) {
+export default function SettingsDialog({ open, settings, onClose, onSaved, onAvailable }: Props) {
   if (!open) return null;
   // Remount on every open so the draft always starts from the saved settings
   // without needing a state-sync effect.
-  return <SettingsDialogInner key={settings.theme} settings={settings} onClose={onClose} onSaved={onSaved} />;
+  return (
+    <SettingsDialogInner
+      key={settings.theme}
+      settings={settings}
+      onClose={onClose}
+      onSaved={onSaved}
+      onAvailable={onAvailable}
+    />
+  );
 }
 
-function SettingsDialogInner({ settings, onClose, onSaved }: Omit<Props, 'open'>) {
+function SettingsDialogInner({ settings, onClose, onSaved, onAvailable }: Omit<Props, 'open'>) {
   const [draft, setDraft] = useState<AppSettings>(settings);
 
   // The shortcuts are inactive while this dialog is open (the fields capture
@@ -45,6 +56,7 @@ function SettingsDialogInner({ settings, onClose, onSaved }: Omit<Props, 'open'>
     setDraft((d) => ({ ...d, [key]: value }));
 
   const [diagnostics, setDiagnostics] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const [updateState, setUpdateState] = useState<'idle' | 'checking' | 'uptodate' | 'available'>('idle');
 
   const copyDiagnostics = async () => {
     try {
@@ -52,6 +64,20 @@ function SettingsDialogInner({ settings, onClose, onSaved }: Omit<Props, 'open'>
       setDiagnostics('copied');
     } catch {
       setDiagnostics('failed');
+    }
+  };
+
+  const checkNow = async () => {
+    setUpdateState('checking');
+    try {
+      const info = await checkForUpdate();
+      setUpdateState(info ? 'available' : 'uptodate');
+      if (info) {
+        onClose();
+        onAvailable(info);
+      }
+    } catch {
+      setUpdateState('idle');
     }
   };
 
@@ -242,6 +268,31 @@ function SettingsDialogInner({ settings, onClose, onSaved }: Omit<Props, 'open'>
               clears one, Esc cancels. An empty shortcut disables it. Shortcuts are inactive while
               this dialog is open, and if macOS or another app owns a combination, the default is
               kept instead.
+            </p>
+          </div>
+          <div className="border-t border-zinc-800 pt-4">
+            <span className="mb-2 block text-xs font-medium text-zinc-400">Updates</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={checkNow}
+                disabled={updateState === 'checking'}
+                className="rounded-lg border border-zinc-700 px-3 py-2 text-sm text-zinc-300 transition hover:border-emerald-500/50 hover:text-emerald-400 disabled:opacity-50"
+              >
+                {updateState === 'checking' ? 'Checking…' : 'Check for updates'}
+              </button>
+              {updateState === 'uptodate' && (
+                <p role="status" className="text-xs text-emerald-400">
+                  SnapPress is up to date.
+                </p>
+              )}
+              {updateState === 'available' && (
+                <p role="status" className="text-xs text-emerald-400">
+                  A new version was found — it is offered at the top of the main window.
+                </p>
+              )}
+            </div>
+            <p className="mt-2 text-xs text-zinc-500">
+              Updates download, verify and install from here; the app restarts itself to apply.
             </p>
           </div>
           <div className="border-t border-zinc-800 pt-4">

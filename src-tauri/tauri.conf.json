@@ -28,7 +28,9 @@
       "csp": null,
       "assetProtocol": {
         "enable": true,
-        "scope": ["$APPDATA/**"]
+        "scope": [
+          "$APPDATA/**"
+        ]
       }
     }
   },
@@ -45,6 +47,15 @@
     "macOS": {
       "minimumSystemVersion": "12.3",
       "signingIdentity": "-"
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDkyMTlFNUZDMkJFMkFERjgKUldUNHJlSXIvT1Vaa2hyRC9pN2dWZEdlcWZvZk4yQnc5cG9KU0hmN3dUZHplTWtSWU1PSnVsMWQK",
+      "endpoints": [
+        "https://github.com/CJ-1981/snappress/releases/latest/download/latest.json"
+      ]
     }
   }
 }

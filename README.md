@@ -55,6 +55,20 @@ through it.
 If macOS ever claims the app is *"damaged"*, strip the download quarantine
 flag once: `xattr -rd com.apple.quarantine /Applications/SnapPress.app`.
 
+## Upgrading
+
+The app checks for updates on startup and in Settings → Updates. When a newer
+release exists, a banner offers **Update and restart** — the app downloads the
+update, verifies it against a bundled signing key, installs, and relaunches.
+Updates installed this way keep Screen Recording and Accessibility, because
+every build is signed with the same certificate.
+
+Technically: releases publish a `latest.json` manifest (signed `.app.tar.gz`
+bundles for macOS, NSIS setups for Windows) that the bundled updater polls at
+`https://github.com/CJ-1981/snappress/releases/latest/download/latest.json`.
+The macOS bundles are additionally codesigned with a self-signed
+"SnapPress" certificate (CI imports it from repo secrets).
+
 ## Repository layout
 
 ```
