@@ -53,6 +53,21 @@ jobs:
       - name: Install frontend dependencies
         run: npm install
 
+      # A self-signed certificate only becomes a usable signing identity once
+      # macOS trusts it for code signing; without this, codesign reports
+      # "failed to resolve signing identity".
+      - name: Trust the signing certificate (macOS)
+        if: runner.os == 'Mac'
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+        run: |
+          P12="$RUNNER_TEMP/snappress.p12"
+          echo "$APPLE_CERTIFICATE" | base64 --decode > "$P12"
+          openssl pkcs12 -in "$P12" -clcerts -nokeys -out "$RUNNER_TEMP/snappress.pem" -passin "pass:$APPLE_CERTIFICATE_PASSWORD"
+          sudo security add-trusted-cert -d -r trustRoot -p codeSign "$RUNNER_TEMP/snappress.pem"
+          rm -f "$P12"
+
       - name: Build SnapPress
         uses: tauri-apps/tauri-action@v0
         env:
