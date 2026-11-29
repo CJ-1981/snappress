@@ -57,6 +57,11 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # macOS code signing (self-signed "SnapPress" certificate; keeps
+          # Screen Recording and Accessibility grants stable across updates).
+          APPLE_SIGNING_IDENTITY: SnapPress
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
         with:
           projectPath: .
           tauriScript: npx tauri
