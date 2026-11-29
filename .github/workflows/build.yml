@@ -78,7 +78,6 @@ jobs:
           security find-identity -v -p codesigning "$KC"
 
       - name: Build SnapPress
-      - name: Build SnapPress
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -94,7 +93,7 @@ jobs:
           # Create a GitHub Release only when a v* tag is pushed
           tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
           releaseName: ${{ startsWith(github.ref, 'refs/tags/') && format('SnapPress {0}', github.ref_name) || '' }}
-          releaseBody: "Download the installer for your platform below. macOS builds are ad-hoc signed. If macOS says the app is damaged or can't be verified, run `xattr -rd com.apple.quarantine /Applications/SnapPress.app` once (or `xattr -d com.apple.quarantine <downloaded.dmg>` before installing)."
+          releaseBody: "Download the installer for your platform below. macOS builds are signed with a self-signed certificate: after granting Screen Recording once, updates keep the permission. If macOS says the app can't be verified, right-click it and choose Open, or run `xattr -rd com.apple.quarantine /Applications/SnapPress.app` once."
           releaseDraft: false
           prerelease: false
 
