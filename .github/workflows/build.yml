@@ -55,7 +55,8 @@ jobs:
 
       # A self-signed certificate only becomes a usable signing identity once
       # macOS trusts it for code signing; without this, codesign reports
-      # "failed to resolve signing identity".
+      # "failed to resolve signing identity". The release .p12 uses legacy
+      # PKCS#12 encryption, so macOS's own security tooling does the import.
       - name: Trust the signing certificate (macOS)
         if: runner.os == 'macOS'
         env:
@@ -64,10 +65,19 @@ jobs:
         run: |
           P12="$RUNNER_TEMP/snappress.p12"
           echo "$APPLE_CERTIFICATE" | base64 --decode > "$P12"
-          openssl pkcs12 -in "$P12" -clcerts -nokeys -out "$RUNNER_TEMP/snappress.pem" -passin "pass:$APPLE_CERTIFICATE_PASSWORD"
+          KC="$RUNNER_TEMP/snappress-signing.keychain-db"
+          KC_PASS="$(openssl rand -hex 16)"
+          security create-keychain -p "$KC_PASS" "$KC"
+          security import "$P12" -k "$KC" -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KC_PASS" "$KC" > /dev/null
+          security find-certificate -e SnapPress -p "$KC" > "$RUNNER_TEMP/snappress.pem"
           sudo security add-trusted-cert -d -r trustRoot -p codeSign "$RUNNER_TEMP/snappress.pem"
+          security default-keychain -s "$KC"
           rm -f "$P12"
+          echo "trusted identities:"
+          security find-identity -v -p codesigning "$KC"
 
+      - name: Build SnapPress
       - name: Build SnapPress
         uses: tauri-apps/tauri-action@v0
         env:
