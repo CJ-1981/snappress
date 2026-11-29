@@ -60,8 +60,11 @@ flag once: `xattr -rd com.apple.quarantine /Applications/SnapPress.app`.
 The app checks for updates on startup and in Settings → Updates. When a newer
 release exists, a banner offers **Update and restart** — the app downloads the
 update, verifies it against a bundled signing key, installs, and relaunches.
-Updates installed this way keep Screen Recording and Accessibility, because
-every build is signed with the same certificate.
+
+Note: on macOS, Screen Recording and Accessibility still need to be re-granted
+once after each update. macOS attaches those permissions to the exact binary
+for self-signed apps; keeping them across updates requires a paid Apple
+Developer ID signature.
 
 Technically: releases publish a `latest.json` manifest (signed `.app.tar.gz`
 bundles for macOS, NSIS setups for Windows) that the bundled updater polls at
